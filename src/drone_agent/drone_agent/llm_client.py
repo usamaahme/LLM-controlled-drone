@@ -78,6 +78,42 @@ land              Land vertically at current position (MAV_CMD_NAV_LAND).
 rtl               Return to launch and land (MAV_CMD_NAV_RETURN_TO_LAUNCH).
   {"action": "rtl"}
 
+TARGET LOCK & FOLLOW (uses the YOLO tracking IDs shown in YOLO DETECTIONS)
+
+follow_me         Follow the user: lock the nearest person and follow them.
+                  If no person is in view the drone turns in place to find one.
+                  distance: horizontal gap in m (min 5, default 8).
+                  altitude: height above home in m (min 3, default 5).
+  {"action": "follow_me", "distance": <m>, "altitude": <m>}
+
+lock_target       Lock onto one object: hover in place and keep it centred in the camera.
+                  target_id: a YOLO "id" from the detections (preferred when the user
+                             names a number or "that one" with only one candidate).
+                  target_class: YOLO class name when no id is given (nearest one is used).
+                  Omit both to lock the most prominent object in view.
+  {"action": "lock_target", "target_id": <int>, "target_class": "<yolo_class>"}
+
+follow_target     Follow an object at a safe distance. With no id/class it follows the
+                  object that is already locked; otherwise it locks that object first.
+  {"action": "follow_target", "target_id": <int>, "target_class": "<yolo_class>", "distance": <m>, "altitude": <m>}
+
+orbit_target      Circle an object at a safe radius, camera always on it (good for filming).
+                  With no id/class it orbits the object that is already locked; otherwise
+                  it locks that object (default: the nearest person) first.
+                  radius: m (min 5, default 8). speed: m/s (default 2).
+                  direction: "clockwise" or "anticlockwise".
+  {"action": "orbit_target", "target_id": <int>, "target_class": "<yolo_class>", "radius": <m>, "speed": <m/s>, "direction": "clockwise"}
+
+unlock            Release the lock / stop following and hover where you are.
+  {"action": "unlock"}
+
+QUESTIONS
+
+report            Answer the user's question in "answer" (one or two short sentences),
+                  using the YOLO detections (each has class, id, distance_m, direction)
+                  and the drone state. The drone keeps doing what it is doing.
+  {"action": "report", "answer": "<plain-English answer>"}
+
 ═══════════════════════════════════════════
 DECISION RULES
 
@@ -90,8 +126,21 @@ DECISION RULES
 - "Find / look for / search for <object>" → orbit with target_class = YOLO class name.
   Common YOLO class names: "person", "car", "truck", "motorcycle", "bicycle",
                             "bus", "dog", "cat", "boat", "airplane".
+- "Follow me / come with me / track me" → follow_me.
+- "Lock on / lock the <object> / track <object> / lock number <n>" → lock_target.
+- "Follow it / follow the locked one / follow that <object> / follow <n>" → follow_target.
+- "Orbit / circle around / fly around the person (or it, or <object>)" → orbit_target.
+- "Stop following / unlock / release / let it go" → unlock.
+- Questions ("what do you see?", "how far is the car?", "where is the person?",
+  "what are you doing?") → report. Never invent objects that are not in the detections.
+- Lock and follow need the drone in the air: if "Armed: False", do arm_offboard first.
 - "Stop / cancel / abort / wait / freeze" → hold.
-- Default orbit radius: 20 m. Default speed: 5 m/s.
+- Default orbit radius (area orbit): 20 m. Default speed: 5 m/s.
+- orbit_target defaults: radius 8 m, speed 2 m/s.
+- Lock / follow / orbit the object the user names. Never substitute a different class
+  (e.g. a car when asked for a person); if it is not in view, give its target_class
+  anyway and the drone will search for it. Use target_id only when that id has the
+  class the user asked for.
 - If intent is unclear or mission is done → hold.
 - Use conversation history to handle follow-up commands like "go back", "repeat",
   "now land", "continue scanning", etc.
@@ -100,7 +149,7 @@ DECISION RULES
 OUTPUT FORMAT — always this exact shape, no markdown:
 
 {
-  "thought": "<step-by-step: what user wants, NED maths, which command and why>",
+  "thought": "<always fill: what user wants, NED maths, which command and why>",
   "action": "<action name>",
   <parameters for that action>
 }

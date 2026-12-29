@@ -1,0 +1,286 @@
+<?xml version="1.0" ?>
+<!--
+  Gazebo (gz-sim / Harmonic) world for testing "follow me" and lock/follow.
+
+  Contains:
+    - A realistic person (Fuel "Walking person")  → YOLO class "person"
+    - A Prius Hybrid car                         → YOLO class "car"
+    - Sky, grass and oak / pine trees for a realistic look
+
+  The person starts 8 m north of home. It is a static model, so walk it
+  around a loop with:
+    python3 scripts/walk_person.py
+
+  ── HOW TO USE ──────────────────────────────────────────────────────────────
+    cp worlds/drone_follow.sdf ~/PX4-Autopilot/Tools/simulation/gz/worlds/
+    cd ~/PX4-Autopilot
+    PX4_GZ_WORLD=drone_follow make px4_sitl gz_x500_mono_cam
+
+  ── MODEL NOTES ─────────────────────────────────────────────────────────────
+  Models are fetched from Gazebo Fuel on first launch (requires internet).
+  If Fuel is unavailable, swap the <include> blocks for local model:// URIs.
+
+  YOLO detection in simulation:
+    YOLOv8n is trained on real images (COCO).  Textured 3-D Fuel models are
+    detected reasonably well.  If detections are unreliable, try increasing
+    orbit radius (wider camera sweep) or switching to yolov8s/yolov8m.
+  ────────────────────────────────────────────────────────────────────────────
+-->
+<sdf version="1.9">
+  <world name="drone_follow">
+
+    <!-- ── Physics ─────────────────────────────────────────────────────── -->
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <!-- ── GPS origin (REQUIRED for PX4 NavSat / magnetometer) ────────────
+         Use the same coordinates as the standard PX4 default world so that
+         QGC maps and home-position logic work identically.
+         Without this element: GPS sensor returns no fix and the magnetometer
+         cannot compute the expected field vector → "strong magnetic interference"
+         and "No valid position estimate" errors in QGC.
+    ──────────────────────────────────────────────────────────────────────── -->
+    <spherical_coordinates>
+      <surface_model>EARTH_WGS84</surface_model>
+      <world_frame_orientation>ENU</world_frame_orientation>
+      <latitude_deg>47.397971057728974</latitude_deg>
+      <longitude_deg>8.546163739800146</longitude_deg>
+      <elevation>488.0</elevation>
+      <heading_deg>0</heading_deg>
+    </spherical_coordinates>
+
+    <!-- ── Required gz-sim plugins ─────────────────────────────────────── -->
+    <plugin filename="gz-sim-physics-system"
+            name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system"
+            name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system"
+            name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system"
+            name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="gz-sim-imu-system"
+            name="gz::sim::systems::Imu"/>
+    <plugin filename="gz-sim-magnetometer-system"
+            name="gz::sim::systems::Magnetometer"/>
+    <plugin filename="gz-sim-air-pressure-system"
+            name="gz::sim::systems::AirPressure"/>
+    <!-- NavSat (GPS) — CRITICAL: without this the drone has no position fix -->
+    <plugin filename="gz-sim-navsat-system"
+            name="gz::sim::systems::NavSat"/>
+    <plugin filename="gz-sim-wind-system"
+            name="gz::sim::systems::Wind"/>
+
+    <!-- ── Lighting ─────────────────────────────────────────────────────── -->
+    <light name="sun" type="directional">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.8 0.8 0.8 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <attenuation>
+        <range>1000</range>
+        <constant>0.9</constant>
+        <linear>0.01</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <!-- ── Scenery: sky, grass and trees (Gazebo Fuel, the same models as PX4's forest world).
+         Trees stand clear of the person's walking loop so they do not hide them. ── -->
+    <scene>
+      <sky><clouds><speed>4</speed></clouds></sky>
+      <ambient>0.5 0.5 0.5 1</ambient>
+      <background>0.6 0.75 0.9 1</background>
+      <shadows>false</shadows>
+      <grid>false</grid>
+    </scene>
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/hexarotor/models/grasspatch</uri>
+      <name>grass_0_0</name>
+      <pose>-15 -7.5 0 0 0 0</pose>
+    </include>
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/hexarotor/models/grasspatch</uri>
+      <name>grass_0_1</name>
+      <pose>0 -7.5 0 0 0 0</pose>
+    </include>
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/hexarotor/models/grasspatch</uri>
+      <name>grass_0_2</name>
+      <pose>15 -7.5 0 0 0 0</pose>
+    </include>
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/hexarotor/models/grasspatch</uri>
+      <name>grass_0_3</name>
+      <pose>30 -7.5 0 0 0 0</pose>
+    </include>
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/hexarotor/models/grasspatch</uri>
+      <name>grass_1_0</name>
+      <pose>-15 7.5 0 0 0 0</pose>
+    </include>
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/hexarotor/models/grasspatch</uri>
+      <name>grass_1_1</name>
+      <pose>0 7.5 0 0 0 0</pose>
+    </include>
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/hexarotor/models/grasspatch</uri>
+      <name>grass_1_2</name>
+      <pose>15 7.5 0 0 0 0</pose>
+    </include>
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/hexarotor/models/grasspatch</uri>
+      <name>grass_1_3</name>
+      <pose>30 7.5 0 0 0 0</pose>
+    </include>
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/hexarotor/models/grasspatch</uri>
+      <name>grass_2_0</name>
+      <pose>-15 22.5 0 0 0 0</pose>
+    </include>
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/hexarotor/models/grasspatch</uri>
+      <name>grass_2_1</name>
+      <pose>0 22.5 0 0 0 0</pose>
+    </include>
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/hexarotor/models/grasspatch</uri>
+      <name>grass_2_2</name>
+      <pose>15 22.5 0 0 0 0</pose>
+    </include>
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/hexarotor/models/grasspatch</uri>
+      <name>grass_2_3</name>
+      <pose>30 22.5 0 0 0 0</pose>
+    </include>
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/hexarotor/models/grasspatch</uri>
+      <name>grass_3_0</name>
+      <pose>-15 37.5 0 0 0 0</pose>
+    </include>
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/hexarotor/models/grasspatch</uri>
+      <name>grass_3_1</name>
+      <pose>0 37.5 0 0 0 0</pose>
+    </include>
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/hexarotor/models/grasspatch</uri>
+      <name>grass_3_2</name>
+      <pose>15 37.5 0 0 0 0</pose>
+    </include>
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/hexarotor/models/grasspatch</uri>
+      <name>grass_3_3</name>
+      <pose>30 37.5 0 0 0 0</pose>
+    </include>
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Oak tree</uri>
+      <name>tree_0</name>
+      <pose>-10 40 0 0 0 0.0</pose>
+    </include>
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Pine Tree</uri>
+      <name>tree_1</name>
+      <pose>6 43 0 0 0 0.7</pose>
+    </include>
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Oak tree</uri>
+      <name>tree_2</name>
+      <pose>24 39 0 0 0 1.4</pose>
+    </include>
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Pine Tree</uri>
+      <name>tree_3</name>
+      <pose>-13 20 0 0 0 2.1</pose>
+    </include>
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Oak tree</uri>
+      <name>tree_4</name>
+      <pose>-14 4 0 0 0 2.8</pose>
+    </include>
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Pine Tree</uri>
+      <name>tree_5</name>
+      <pose>33 14 0 0 0 3.5</pose>
+    </include>
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Oak tree</uri>
+      <name>tree_6</name>
+      <pose>34 31 0 0 0 4.2</pose>
+    </include>
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Pine Tree</uri>
+      <name>tree_7</name>
+      <pose>14 -11 0 0 0 4.9</pose>
+    </include>
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Pine Tree</uri>
+      <name>tree_8</name>
+      <pose>-7 -12 0 0 0 5.6</pose>
+    </include>
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Oak tree</uri>
+      <name>tree_9</name>
+      <pose>31 -9 0 0 0 6.3</pose>
+    </include>
+    <!-- ── Ground plane ─────────────────────────────────────────────────── -->
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>500 500</size>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>500 500</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.35 0.45 0.25 1</ambient>
+            <diffuse>0.35 0.45 0.25 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ── Person (walking actor) ───────────────────────────────────────────
+         Placed 20 m north of origin (x=20, y=0 in Gazebo ENU = NED x=20,y=0).
+         The walk.dae mesh is a standard Gazebo Fuel actor with humanoid geometry.
+         YOLO class: "person"
+    ──────────────────────────────────────────────────────────────────────── -->
+    <include>
+      <!-- Realistic person (MakeHuman) from Gazebo Fuel, YOLO class "person".
+           It is static: scripts/walk_person.py walks it around a 22 m x 20 m loop
+           8-30 m north of home, for testing "follow me" and lock/follow. -->
+      <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Walking person</uri>
+      <name>person</name>
+      <static>true</static>
+      <!-- Gazebo ENU: x = east, y = north → 8 m north of home -->
+      <pose>0 8 0 0 0 0</pose>
+    </include>
+
+    <!-- ── Car (Prius Hybrid from Gazebo Fuel) ──────────────────────────────
+         Placed 25 m east of origin (x=0, y=25 in Gazebo ENU = NED x=0,y=25).
+         YOLO class: "car"
+    ──────────────────────────────────────────────────────────────────────── -->
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Prius Hybrid</uri>
+      <name>car_1</name>
+      <!-- Gazebo ENU pose: x=25 (east), y=0 (north) → NED y=25 (25 m east) -->
+      <pose>25 0 0 0 0 0</pose>
+    </include>
+
+  </world>
+</sdf>

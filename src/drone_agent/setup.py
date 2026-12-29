@@ -25,6 +25,8 @@ setup(
         'console_scripts': [
             'brain_node = drone_agent.brain_node:main',
             'yolo_detector = drone_agent.yolo_detector:main',
+            'drone_cli = drone_agent.drone_cli:main',
+            'yolo_server = drone_agent.yolo_server:main',
         ],
     },
 )

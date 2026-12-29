@@ -43,6 +43,7 @@ class CommandTranslator:
         self.target_z = -10.0  # Down (meters, NED — negative = up)
         self.target_yaw = float('nan')  # NaN = don't care
         self.target_speed = 5.0
+        self.target_vel = None  # optional (north, east) m/s feed-forward, e.g. when following
 
         # Orbit state
         self.orbiting = False
@@ -278,6 +279,11 @@ class CommandTranslator:
             msg.position[1] = self.target_y
             msg.position[2] = self.target_z
             msg.yaw = self.target_yaw
+            if self.target_vel is not None:
+                # Velocity feed-forward: PX4 moves with a moving target instead of lagging
+                msg.velocity[0] = float(self.target_vel[0])
+                msg.velocity[1] = float(self.target_vel[1])
+                msg.velocity[2] = 0.0
 
         return msg
 
